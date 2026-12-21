@@ -1,0 +1,18 @@
+node_modules/
+dist/
+.astro/
+.npm-cache/
+*.log
+.env
+.env.*
+!.env.example
+.ds_store
+thumbs.db
+
+# 原始设计工程和视频素材不进入代码仓库；现有 PNG 素材保留。
+*.psd
+*.psb
+*.ai
+*.blend
+*.mp4
+*.mov

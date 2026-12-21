@@ -1,0 +1,58 @@
+<section aria-labelledby="scene-title">
+  <h2 id="scene-title">档案室 · 场景预留区</h2>
+  <p>当前为工程初始化预览，正式工作室场景将在后续阶段接入。</p>
+  <archive-preview>
+    <button type="button">启动场景预览</button>
+    <p role="status" aria-live="polite">场景尚未加载。</p>
+    <div class="scene-host" aria-label="档案室场景预览"></div>
+  </archive-preview>
+</section>
+
+<script>
+  import { mountPreview } from '../scenes/preview-scene';
+
+  class ArchivePreview extends HTMLElement {
+    private dispose?: () => void;
+    private loading = false;
+
+    connectedCallback() {
+      this.querySelector('button')?.addEventListener('click', this.start);
+    }
+
+    disconnectedCallback() {
+      this.querySelector('button')?.removeEventListener('click', this.start);
+      this.dispose?.();
+      this.dispose = undefined;
+    }
+
+    private start = async () => {
+      const host = this.querySelector<HTMLElement>('.scene-host');
+      const button = this.querySelector('button');
+      const status = this.querySelector('[role="status"]');
+      if (!host || !button || !status || this.loading || this.dispose) return;
+
+      this.loading = true;
+      button.disabled = true;
+      status.textContent = '正在加载场景…';
+
+      try {
+        const dispose = await mountPreview(host, () => {
+          status.textContent = '场景已启动。';
+          button.hidden = true;
+        });
+        if (!this.isConnected) dispose();
+        else this.dispose = dispose;
+      } catch (error) {
+        status.textContent = '场景加载失败，请重试。';
+        button.disabled = false;
+        console.error('Unable to load archive preview', error);
+      } finally {
+        this.loading = false;
+      }
+    };
+  }
+
+  if (!customElements.get('archive-preview')) {
+    customElements.define('archive-preview', ArchivePreview);
+  }
+</script>
