@@ -18,11 +18,19 @@ body { margin: 0; }
   overflow: hidden;
 }
 
+.archive-room-stage {
+  position: relative;
+  width: min(100vw, calc(100vh * var(--scene-ratio)));
+  width: min(100vw, calc(100dvh * var(--scene-ratio)));
+  aspect-ratio: var(--scene-ratio);
+  isolation: isolate;
+  overflow: hidden;
+}
+
 .archive-room-background {
   display: block;
   width: 100%;
-  height: 100%;
-  object-fit: contain;
+  height: auto;
 }
 
 .visually-hidden {

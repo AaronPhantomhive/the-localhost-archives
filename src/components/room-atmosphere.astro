@@ -1,0 +1,199 @@
+---
+// Coordinates follow the current 2560 × 1229 artwork directly. Keep these
+// points in image pixels so a future resize can be recalculated predictably.
+const dust = [
+  { x: 930, y: 300, r: 1.6, duration: 19, delay: -4 },
+  { x: 1080, y: 360, r: 2.1, duration: 23, delay: -17 },
+  { x: 1220, y: 300, r: 1.3, duration: 21, delay: -10 },
+  { x: 1360, y: 420, r: 1.8, duration: 26, delay: -20 },
+  { x: 1450, y: 350, r: 1.4, duration: 18, delay: -8 },
+  { x: 1540, y: 430, r: 2.0, duration: 24, delay: -2 },
+  { x: 1660, y: 520, r: 1.5, duration: 22, delay: -15 },
+  { x: 1700, y: 650, r: 1.8, duration: 20, delay: -9 },
+  { x: 1410, y: 600, r: 2.2, duration: 25, delay: -19 },
+  { x: 1280, y: 550, r: 1.3, duration: 19, delay: -12 },
+  { x: 1050, y: 500, r: 1.7, duration: 23, delay: -5 },
+  { x: 1750, y: 580, r: 1.4, duration: 27, delay: -22 },
+];
+---
+
+<room-atmosphere class="atmosphere">
+<svg
+  class="room-atmosphere"
+  viewBox="0 0 2560 1229"
+  fill="none"
+  aria-hidden="true"
+  focusable="false"
+>
+  <defs>
+    <radialGradient id="room-lamp-halo">
+      <stop stop-color="#fff1b5" stop-opacity=".8" />
+      <stop offset=".35" stop-color="#ffc366" stop-opacity=".48" />
+      <stop offset="1" stop-color="#ffb24c" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="room-desk-glow">
+      <stop stop-color="#ffdc8b" stop-opacity=".68" />
+      <stop offset="1" stop-color="#ffc366" stop-opacity="0" />
+    </radialGradient>
+    <filter id="room-steam-soften" x="-100%" y="-50%" width="300%" height="200%">
+      <feGaussianBlur stdDeviation="1.5" />
+    </filter>
+  </defs>
+
+  <g class="lamp-light">
+    <ellipse cx="1540" cy="600" rx="240" ry="220" fill="url(#room-lamp-halo)" />
+    <ellipse cx="1535" cy="790" rx="390" ry="60" fill="url(#room-desk-glow)" />
+  </g>
+
+  <g class="dust" fill="#fff1c6">
+    {dust.map(({ x, y, r, duration, delay }, index) => (
+      <circle
+        class:list={['dust-mote', { 'extra-mote': index % 2 === 1 }]}
+        cx={x}
+        cy={y}
+        r={r * 2}
+        style={`--duration: ${duration * .65}s; --delay: ${delay}s; --drift: ${index % 2 === 0 ? 70 : -55}px`}
+      />
+    ))}
+  </g>
+
+  <!-- Steam rises from the coffee machine on the right side of the desk. -->
+  <g class="steam" stroke="#fff1db" stroke-width="6" stroke-linecap="round" filter="url(#room-steam-soften)">
+    <path class="steam-wisp" style="--delay: -1s" d="M1830 655 C1818 638 1845 625 1831 607 C1818 589 1842 576 1834 560" />
+    <path class="steam-wisp" style="--delay: -2.8s; --sway: -15px" d="M1843 655 C1857 636 1830 620 1846 602 C1858 585 1841 572 1848 555" />
+    <path class="steam-wisp" style="--delay: -4.6s; --sway: 12px" d="M1819 655 C1807 640 1832 627 1822 611 C1810 594 1831 580 1821 565" />
+  </g>
+</svg>
+<button class="motion-toggle" type="button" aria-pressed="true" hidden>暂停动效</button>
+</room-atmosphere>
+
+<script>
+  class ArchiveAtmosphere extends HTMLElement {
+    private preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    private overridden = false;
+
+    connectedCallback() {
+      this.syncPreference();
+      this.querySelector('button')?.addEventListener('click', this.toggleMotion);
+      this.preference.addEventListener('change', this.syncPreference);
+    }
+
+    disconnectedCallback() {
+      this.querySelector('button')?.removeEventListener('click', this.toggleMotion);
+      this.preference.removeEventListener('change', this.syncPreference);
+    }
+
+    private syncPreference = () => {
+      if (!this.overridden) this.setMotion(!this.preference.matches);
+    };
+
+    private toggleMotion = () => {
+      this.overridden = true;
+      this.setMotion(this.dataset.motion !== 'on');
+    };
+
+    private setMotion(enabled: boolean) {
+      this.dataset.motion = enabled ? 'on' : 'off';
+      const button = this.querySelector('button');
+      if (!button) return;
+      button.hidden = false;
+      button.setAttribute('aria-pressed', String(enabled));
+      button.textContent = enabled ? '暂停动效' : '开启动效';
+      button.title = !enabled && this.preference.matches
+        ? '系统设置偏好减少动态效果；点击可主动开启动效。'
+        : '切换工作室的灯光、灰尘和热气动态。';
+    }
+  }
+
+  if (!customElements.get('room-atmosphere')) {
+    customElements.define('room-atmosphere', ArchiveAtmosphere);
+  }
+</script>
+
+<style>
+  .atmosphere {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    pointer-events: none;
+  }
+
+  .room-atmosphere {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .lamp-light {
+    mix-blend-mode: screen;
+    opacity: .4;
+    animation: lamp-breathe 4.5s ease-in-out -1s infinite;
+  }
+
+  .dust-mote {
+    opacity: 0;
+    animation: dust-drift var(--duration) linear var(--delay) infinite;
+  }
+
+  .steam-wisp {
+    opacity: 0;
+    animation: steam-rise 5.5s ease-in-out var(--delay, 0s) infinite;
+  }
+
+  @keyframes lamp-breathe {
+    0%, 100% { opacity: .08; }
+    50% { opacity: .88; }
+  }
+
+  @keyframes dust-drift {
+    0% { opacity: 0; transform: translate(0, 35px); }
+    15% { opacity: .95; }
+    75% { opacity: .75; }
+    100% { opacity: 0; transform: translate(var(--drift), -145px); }
+  }
+
+  @keyframes steam-rise {
+    0% { opacity: 0; transform: translate(0, 5px); }
+    20% { opacity: .6; }
+    65% { opacity: .38; }
+    100% { opacity: 0; transform: translate(var(--sway, 18px), -80px); }
+  }
+
+  .motion-toggle {
+    position: absolute;
+    right: 1rem;
+    bottom: 1rem;
+    min-height: 40px;
+    padding: .4rem .8rem;
+    border: 1px solid #d6c59b66;
+    border-radius: .35rem;
+    background: #0d1720db;
+    color: #e8e5d5;
+    font: 13px / 1.5 system-ui, sans-serif;
+    cursor: pointer;
+    pointer-events: auto;
+  }
+
+  .motion-toggle:hover { background: #142a35; border-color: #f2b95e; }
+  .motion-toggle:focus-visible { outline: 2px solid #ffe39a; outline-offset: 3px; }
+
+  .atmosphere[data-motion='off'] .lamp-light { animation: none; opacity: .2; }
+  .atmosphere[data-motion='off'] .dust,
+  .atmosphere[data-motion='off'] .steam { display: none; }
+  .atmosphere[data-motion='off'] .dust-mote,
+  .atmosphere[data-motion='off'] .steam-wisp { animation: none; }
+
+  @media (max-width: 640px) {
+    .extra-mote { display: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .atmosphere:not([data-motion='on']) .lamp-light { animation: none; opacity: .2; }
+    .atmosphere:not([data-motion='on']) .dust,
+    .atmosphere:not([data-motion='on']) .steam { display: none; }
+    .atmosphere:not([data-motion='on']) .dust-mote,
+    .atmosphere:not([data-motion='on']) .steam-wisp { animation: none; }
+  }
+</style>

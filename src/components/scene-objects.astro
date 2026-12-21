@@ -1,0 +1,187 @@
+---
+import computer from '../../assets/objects/computer.webp';
+import books from '../../assets/objects/books.webp';
+import switchConsole from '../../assets/objects/switch.webp';
+import notes from '../../assets/objects/notes.webp';
+
+const objects = [
+  {
+    id: 'computer',
+    label: '软件作品',
+    description: 'Talk is cheap. Show me the code.',
+    image: computer,
+    className: 'scene-object--computer',
+  },
+  {
+    id: 'books',
+    label: '学习笔记',
+    description: 'Stay hungry stay foolish, "ipse se nihil scire id unum sciat".',
+    image: books,
+    className: 'scene-object--books',
+  },
+  {
+    id: 'switch',
+    label: '小游戏',
+    description: 'Every game begins with “what if”.',
+    image: switchConsole,
+    className: 'scene-object--switch',
+  },
+  {
+    id: 'board',
+    label: '公告板',
+    description: 'Hello, world.',
+    image: notes,
+    className: 'scene-object--board',
+  },
+];
+---
+
+<div class="scene-objects" aria-label="工作室可交互物件">
+  {objects.map(({ id, label, description, image, className }) => (
+    <button class:list={['scene-object', className]} type="button" data-object={id} aria-label={`${label}：${description}`} aria-haspopup={id === 'board' ? 'dialog' : undefined} aria-controls={id === 'board' ? 'about-dialog' : undefined}>
+      <img src={image.src} width={image.width} height={image.height} alt="" draggable="false" />
+      <span class="scene-object-label" aria-hidden="true">
+        <strong>{label}</strong>
+        <small>{description}</small>
+      </span>
+    </button>
+  ))}
+</div>
+
+<script>
+  const flashDuration = 520;
+
+  document.querySelectorAll<HTMLButtonElement>('.scene-object').forEach((object) => {
+    object.addEventListener('click', () => {
+      object.classList.remove('is-activated');
+      void object.offsetWidth;
+      object.classList.add('is-activated');
+      window.setTimeout(() => object.classList.remove('is-activated'), flashDuration);
+      if (object.dataset.object === 'board') {
+        document.dispatchEvent(new CustomEvent('archive:open-about'));
+      }
+    });
+  });
+</script>
+
+<style>
+  .scene-objects {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+  }
+
+  .scene-object {
+    position: absolute;
+    display: block;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    pointer-events: auto;
+    transform-origin: center bottom;
+  }
+
+  .scene-object img {
+    display: block;
+    width: 100%;
+    height: auto;
+    user-select: none;
+    transform-origin: center bottom;
+    transition: filter 180ms ease, transform 180ms ease;
+  }
+
+  /* Positions are percentages of the 2560 x 1229 background. */
+  .scene-object--computer {
+    left: 33.79%;
+    bottom: 36.53%;
+    width: 11.33%;
+  }
+
+  .scene-object--books {
+    left: 7.46%;
+    bottom: 71.44%;
+    width: 18.87%;
+  }
+
+  .scene-object--switch {
+    left: 21.62%;
+    bottom: 57.2%;
+    width: 5.19%;
+  }
+
+  .scene-object--board {
+    left: 37.36%;
+    bottom: 55.26%;
+    width: 21.06%;
+  }
+
+  .scene-object-label {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 10px);
+    display: grid;
+    gap: .1rem;
+    width: max-content;
+    max-width: min(22rem, 30vw);
+    padding: .35rem .6rem;
+    border: 1px solid #ffe39a99;
+    border-radius: .3rem;
+    background: #0d1720e8;
+    color: #e8e5d5;
+    text-align: left;
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-50%, 8px);
+    transition: opacity 180ms ease, transform 180ms ease;
+  }
+
+  .scene-object-label strong { color: #ffe39a; font-size: .85rem; }
+  .scene-object-label small { color: #e8e5d5cc; font-size: .72rem; line-height: 1.5; overflow-wrap: anywhere; }
+
+  .scene-object:hover img,
+  .scene-object:focus-visible img {
+    filter: drop-shadow(0 0 7px #ffe39acc) drop-shadow(0 0 18px #f2b95e88);
+    transform: scale(1.025);
+  }
+
+  .scene-object:hover .scene-object-label,
+  .scene-object:focus-visible .scene-object-label {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+
+  .scene-object:hover,
+  .scene-object:focus-visible { z-index: 1; }
+
+  /* Keep the computer in front, including while the board is hovered. */
+  .scene-object--computer,
+  .scene-object--computer:hover,
+  .scene-object--computer:focus-visible { z-index: 2; }
+
+  .scene-object:focus-visible { outline: 2px solid #ffe39a; outline-offset: 4px; }
+
+  .scene-object.is-activated img {
+    animation: object-activate 520ms ease-out both;
+  }
+
+  @keyframes object-activate {
+    0% { filter: drop-shadow(0 0 4px #fff7c7) drop-shadow(0 0 12px #ffe39a); }
+    35% { filter: brightness(1.5) drop-shadow(0 0 14px #fff7c7) drop-shadow(0 0 32px #f2b95e); }
+    100% { filter: none; }
+  }
+
+  @media (max-width: 640px) {
+    .scene-object-label { padding: .2rem .4rem; }
+    .scene-object-label strong { font-size: .72rem; }
+    .scene-object-label small { display: none; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .scene-object img,
+    .scene-object-label { transition: none; }
+    .scene-object.is-activated img { animation: none; filter: brightness(1.3) drop-shadow(0 0 14px #ffe39a); }
+  }
+</style>
